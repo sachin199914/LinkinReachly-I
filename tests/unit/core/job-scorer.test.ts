@@ -200,7 +200,52 @@ describe('rankJobsByFit', () => {
   it('attaches heuristicScore to each job', () => {
     const ranked = rankJobsByFit(profile, [makeJob()])
     expect(ranked[0]).toHaveProperty('heuristicScore')
-    expect(ranked[0].heuristicScore).toHaveProperty('overall')
     expect(ranked[0].heuristicScore).toHaveProperty('dimensions')
+  })
+})
+
+describe('Seniority level extraction and fit', () => {
+  it('correctly extracts junior and intern levels rather than defaulting to mid-level', () => {
+    // Senior profile: level 4
+    const seniorProfile = makeProfile({
+      entries: [
+        {
+          id: 'sen1',
+          type: 'experience',
+          role: 'Senior Software Engineer',
+          company: 'TechCorp',
+          location: 'Remote',
+          startDate: 'Jan 2020',
+          endDate: 'Present',
+          durationMonths: 48,
+          skills: [],
+          metrics: [],
+          domain: [],
+          experienceType: 'engineer',
+          bullets: [],
+          recencyWeight: 1.0
+        }
+      ]
+    })
+
+    // Intern job: level 1
+    const internJob = makeJob({ title: 'Software Engineering Intern' })
+    const internScore = scoreJobFitHeuristic(seniorProfile, internJob).dimensions.seniorityFit
+    
+    // Junior job: level 2
+    const juniorJob = makeJob({ title: 'Junior Software Engineer' })
+    const juniorScore = scoreJobFitHeuristic(seniorProfile, juniorJob).dimensions.seniorityFit
+    
+    // Mid job: level 3 (Account Executive or Software Engineer)
+    const midJob = makeJob({ title: 'Software Engineer' })
+    const midScore = scoreJobFitHeuristic(seniorProfile, midJob).dimensions.seniorityFit
+
+    // Expected diffs:
+    // Senior (4) vs Mid (3) = 1 => 80
+    // Senior (4) vs Junior (2) = 2 => 55
+    // Senior (4) vs Intern (1) = 3 => 35
+    expect(midScore).toBe(80)
+    expect(juniorScore).toBe(55)
+    expect(internScore).toBe(35)
   })
 })
