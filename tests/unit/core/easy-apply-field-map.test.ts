@@ -219,3 +219,84 @@ describe('buildEasyApplyProfileFieldMap', () => {
     expect(byIndex[2]).toBe('')
   })
 })
+
+describe('education degree level classification', () => {
+  it('classifies non-MBA Master\'s degrees as Master\'s Degree (not Bachelor\'s)', () => {
+    const msProfile = makeProfile({ background: { educationSummary: 'MS Computer Science, Stanford University' } })
+    const m = buildEasyApplyProfileFieldMap(msProfile)
+    expect(m['What is the highest level of education you have completed']).toBe("Master's Degree")
+    expect(m['Highest level of education']).toBe("Master's Degree")
+  })
+
+  it('classifies MPH as Master\'s Degree', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'MPH Public Health, Johns Hopkins' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe("Master's Degree")
+  })
+
+  it('classifies M.S. as Master\'s Degree', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'M.S. Engineering, MIT' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe("Master's Degree")
+  })
+
+  it('classifies MBA as Master\'s Degree (preserved behavior)', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'MBA, Wharton School of Business' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe("Master's Degree")
+  })
+
+  it('classifies PhD as Doctorate', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'PhD Computer Science, Carnegie Mellon' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe('Doctorate')
+    expect(m['PhD']).toBe('Yes')
+    expect(m['Doctorate']).toBe('Yes')
+  })
+
+  it('classifies Doctor of Medicine (MD) as Doctorate', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'MD, Harvard Medical School' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe('Doctorate')
+  })
+
+  it('classifies JD as Doctorate', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'JD, Yale Law School' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe('Doctorate')
+  })
+
+  it('classifies Bachelor\'s degree correctly (preserved behavior)', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'BS Computer Science, UC Berkeley' } })
+    )
+    expect(m['What is the highest level of education you have completed']).toBe("Bachelor's Degree")
+  })
+
+  it('PhD holders cascade Yes to lower degree questions', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'PhD Physics, Caltech' } })
+    )
+    // PhD cascades: hasPhD → hasMasters → hasBachelors
+    expect(m['Do you have a Bachelor']).toBe('Yes')
+    expect(m["Bachelor's Degree"]).toBe('Yes')
+    expect(m["Master's Degree"]).toBe('Yes')
+    expect(m['PhD']).toBe('Yes')
+    expect(m['Doctoral Degree']).toBe('Yes')
+  })
+
+  it('non-MBA Master\'s holders cascade Yes to Bachelor questions', () => {
+    const m = buildEasyApplyProfileFieldMap(
+      makeProfile({ background: { educationSummary: 'MS Data Science, Columbia University' } })
+    )
+    expect(m['Do you have a Bachelor']).toBe('Yes')
+    expect(m["Bachelor's Degree"]).toBe('Yes')
+    expect(m["Master's Degree"]).toBe('Yes')
+  })
+})
